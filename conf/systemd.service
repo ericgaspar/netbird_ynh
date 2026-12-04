@@ -9,7 +9,7 @@ Type=simple
 User=__APP__
 Group=__APP__
 WorkingDirectory=__INSTALL_DIR__
-ExecStart=__INSTALL_DIR__/netbird-server --config __INSTALL_DIR__/config.yaml
+ExecStart=__INSTALL_DIR__/netbird-server --config __INSTALL_DIR__/config.yaml #--data-dir 
 Restart=always
 RestartSec=5
 
