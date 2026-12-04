@@ -24,12 +24,36 @@ ynh_script_progression "Setting up source files..."
 # Download, check integrity, uncompress and patch the source from manifest.toml
 ynh_setup_source --dest_dir="$install_dir"
 
+# Download, check integrity, uncompress and patch the source from manifest.toml
+ynh_setup_source --dest_dir="$install_dir/dashboard" --source_id="dashboard"
+
 #=================================================
 # APP INITIAL CONFIGURATION
 #=================================================
 ynh_script_progression "Adding $app's configuration files..."
 
 ynh_config_add --template="config.yaml.example" --destination="$install_dir/config.yaml"
+
+#=================================================
+# BUILD APP
+#=================================================
+ynh_script_progression "Building $app..."
+
+pushd $install_dir/combined/
+	ynh_hide_warnings ynh_exec_as_app CGO_ENABLED=1 go build -ldflags="-s -w" -o __INSTALL_DIR__/netbird-server
+popd
+
+chown -R $app:www-data "$install_dir/netbird-server"
+chmod +x "$install_dir/netbird-server"
+
+pushd $install_dir/dashboard/
+	ynh_hide_warnings ynh_exec_as_app npm ci
+	ynh_hide_warnings ynh_exec_as_app npx next build
+
+	mkdir -p __INSTALL_DIR__/netbird-dashboard
+	cp -r out/* __INSTALL_DIR__/netbird-dashboard
+	ynh_safe_rm __INSTALL_DIR__/dashboard
+popd
 
 #=================================================
 # SYSTEM CONFIGURATION
@@ -43,12 +67,6 @@ ynh_config_add_nginx
 ynh_config_add_systemd
 
 yunohost service add "$app" --description="A short description of the app" --log="/var/log/$app/$app.log"
-
-
-
-CGO_ENABLED=1 go build -ldflags="-s -w" -o __INSTALL_DIR__/netbird-server ./combined/
-
-chown -R $app:www-data /var/www/netbird
 
 #=================================================
 # START SYSTEMD SERVICE
